@@ -23,7 +23,7 @@ display(df)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC このテーブルには JSON レコードとしてネストされた要素が含まれており、シンプルなユーザー定義関数で容易に抽出できます。便宜上、pandas データフレームを入力として受け取り、定義されたスキーマの pandas データフレームを返す  パターンを使用してロジックをプレーン Python でラップしています。
+# MAGIC このテーブルには JSON レコードとしてネストされた要素が含まれており、シンプルなユーザー定義関数で容易に抽出できます。便宜上、pandas データフレームを入力として受け取り、定義されたスキーマの pandas データフレームを返す `applyInPandas` パターンを使用してロジックをプレーン Python でラップしています。
 
 # COMMAND ----------
 
@@ -39,10 +39,19 @@ display(df.transform(extract_metrics))
 
 # COMMAND ----------
 
-input_stream = spark     .readStream     .format('delta')     .load('{}/system/events'.format(pipeline_dir)) 
+input_stream = spark \
+    .readStream \
+    .format('delta') \
+    .load('{}/system/events'.format(pipeline_dir)) \
+
 output_stream = input_stream.transform(extract_metrics)
 
-output_stream   .writeStream   .trigger(once=True)   .format('delta')   .option('checkpointLocation', '{}/ods_chk'.format(pipeline_dir))   .table('{}.{}'.format(db_name, config['delta']['db']['metrics']))
+output_stream \
+  .writeStream \
+  .trigger(once=True) \
+  .format('delta') \
+  .option('checkpointLocation', '{}/ods_chk'.format(pipeline_dir)) \
+  .table('{}.{}'.format(db_name, config['delta']['db']['metrics']))
 
 # COMMAND ----------
 
@@ -70,7 +79,7 @@ display(deltaTable.history())
 # MAGIC %md
 # MAGIC # レポートの送信
 # MAGIC 
-# MAGIC 品質と量の両面で完全な信頼性を確保した上で、金融機関は [Delta Sharing](https://databricks.com/blog/2021/05/26/introducing-delta-sharing-an-open-protocol-for-secure-data-sharing.html) を使用して規制当局と安全に情報を交換できます。高品質かつ不変の担保データのスライスを選択し、Delta の  機能（タイムトラベル）を使用して外部向け分散ファイルストレージにコピーを作成します。
+# MAGIC 品質と量の両面で完全な信頼性を確保した上で、金融機関は [Delta Sharing](https://databricks.com/blog/2021/05/26/introducing-delta-sharing-an-open-protocol-for-secure-data-sharing.html) を使用して規制当局と安全に情報を交換できます。高品質かつ不変の担保データのスライスを選択し、Delta の `cloneAtVersion` 機能（タイムトラベル）を使用して外部向け分散ファイルストレージにコピーを作成します。
 
 # COMMAND ----------
 
@@ -93,7 +102,7 @@ display(sql("SELECT * FROM {}".format(f'{db_name}.{entity}')))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC 以下に、規制当局にデータへのアクセスを許可するためのサンプルワークフローを示します（以下はデモ用であり、Delta Sharing が有効な環境でのみ動作します）。 を作成し、特定バージョンの担保エンティティテーブルを追加しながら、Unity Catalogue で厳格なアクセス制御と詳細な監査ログを維持します。
+# MAGIC 以下に、規制当局にデータへのアクセスを許可するためのサンプルワークフローを示します（以下はデモ用であり、Delta Sharing が有効な環境でのみ動作します）。`SHARE` を作成し、特定バージョンの担保エンティティテーブルを追加しながら、Unity Catalogue で厳格なアクセス制御と詳細な監査ログを維持します。
 
 # COMMAND ----------
 
@@ -107,14 +116,14 @@ display(sql("SELECT * FROM {}".format(f'{db_name}.{entity}')))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC データを共有したい受信者を登録できます。このアクティベーションリンクを使用することで、規制当局は Delta Share サーバーへの固有トークンを含む接続プロファイル（ ファイル）をダウンロードし、安全かつ透明な方法で基盤データにアクセスできるようになります。
+# MAGIC データを共有したい受信者を登録できます。このアクティベーションリンクを使用することで、規制当局は Delta Share サーバーへの固有トークンを含む接続プロファイル（`.share` ファイル）をダウンロードし、安全かつ透明な方法で基盤データにアクセスできるようになります。
 # MAGIC 
 # MAGIC <img src="https://d1r5llqwmkrl74.cloudfront.net/notebooks/reg_reporting/images/delta_share_activation.png" width=800>
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC 最後に、規制当局に  共有へのアクセスを許可します。この時点で、権限を付与されたすべてのユーザーは、インメモリの pandas から分散データフレーム、または BI/MI ツールを通じて直接、好みのツールを使用して基盤データにアクセスできます。Delta Sharing の詳細については、[製品ページ](https://delta.io/sharing/) をご覧いただき、Databricks 担当者にお問い合わせください。
+# MAGIC 最後に、規制当局に `regulatory_reports` 共有へのアクセスを許可します。この時点で、権限を付与されたすべてのユーザーは、インメモリの pandas から分散データフレーム、または BI/MI ツールを通じて直接、好みのツールを使用して基盤データにアクセスできます。Delta Sharing の詳細については、[製品ページ](https://delta.io/sharing/) をご覧いただき、Databricks 担当者にお問い合わせください。
 
 # COMMAND ----------
 

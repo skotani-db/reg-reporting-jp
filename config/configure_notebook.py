@@ -52,7 +52,7 @@ def generate_data():
   dbutils.fs.mkdirs(fire_entity_dir)
   with tempfile.TemporaryDirectory() as temp_dir:
     for i in range(0, config['files']['num']):
-      print('エンティティ {} のファイル {} を生成中'.format(fire_entity, i+1))
+      print('エンティティ {} のファイル {} を生成中'.format(i+1, fire_entity))
       unique_file_name = '{}_{}.json'.format(fire_entity, str(uuid.uuid4()))
       entity_file = f'{temp_dir}/{unique_file_name}'
       with open((entity_file), 'w') as f:
