@@ -32,10 +32,10 @@ model_dir
 
 # COMMAND ----------
 
-dbutils.fs.mkdirs(config['delta']['db']['path'])
-_ = sql("CREATE DATABASE IF NOT EXISTS {} LOCATION '{}'".format(
-  config['delta']['db']['name'], 
-  config['delta']['db']['path']
+_ = sql("CREATE CATALOG IF NOT EXISTS {}".format(config['delta']['db']['catalog']))
+_ = sql("CREATE SCHEMA IF NOT EXISTS {}.{}".format(
+  config['delta']['db']['catalog'],
+  config['delta']['db']['name']
 ))
 
 # COMMAND ----------
@@ -49,7 +49,6 @@ def generate_data():
   event_dir = config['fire']['events']['dir']
   fire_entity = config['fire']['entity']
   fire_entity_dir = f'{event_dir}/{fire_entity}'
-  dbutils.fs.mkdirs(fire_entity_dir)
   with tempfile.TemporaryDirectory() as temp_dir:
     for i in range(0, config['files']['num']):
       print('エンティティ {} のファイル {} を生成中'.format(i+1, fire_entity))

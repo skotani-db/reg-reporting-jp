@@ -13,7 +13,6 @@ files:
   
 delta:
   db:
-    path: '/FileStore/solution_accelerators/fire/dmz'
+    catalog: 'main'
     name: 'fire'
     metrics: 'metrics'
-  

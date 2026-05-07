@@ -39,6 +39,9 @@ display(df.transform(extract_metrics))
 
 # COMMAND ----------
 
+db_catalog = config['delta']['db']['catalog']
+db_name = config['delta']['db']['name']
+
 input_stream = spark \
     .readStream \
     .format('delta') \
@@ -51,14 +54,14 @@ output_stream \
   .trigger(once=True) \
   .format('delta') \
   .option('checkpointLocation', '{}/ods_chk'.format(pipeline_dir)) \
-  .table('{}.{}'.format(db_name, config['delta']['db']['metrics']))
+  .table('{}.{}.{}'.format(db_catalog, db_name, config['delta']['db']['metrics']))
 
 # COMMAND ----------
 
 display(
   spark
     .read
-    .table('{}.{}'.format(db_name, config['delta']['db']['metrics']))
+    .table('{}.{}.{}'.format(db_catalog, db_name, config['delta']['db']['metrics']))
     .groupBy(F.to_date(F.col('timestamp')).alias('date'))
     .agg(F.sum('passed').alias('passed'), F.sum('failed').alias('failed'))
 )
@@ -88,16 +91,18 @@ latest_version = int(deltaTable.history().select('version').toPandas().version.m
 
 # COMMAND ----------
 
-delta_sharing_path = f'{db_path}/{entity}'
+delta_sharing_path = f'{pipeline_dir}/tables/{entity}'
 deltaTable.cloneAtVersion(latest_version, delta_sharing_path, isShallow=True, replace=True)
 
 # COMMAND ----------
 
-_ = sql("CREATE TABLE IF NOT EXISTS {} USING DELTA LOCATION '{}'".format(f'{db_name}.{entity}', delta_sharing_path))
+_ = sql("CREATE TABLE IF NOT EXISTS {}.{}.{} USING DELTA LOCATION '{}'".format(
+  db_catalog, db_name, entity, delta_sharing_path
+))
 
 # COMMAND ----------
 
-display(sql("SELECT * FROM {}".format(f'{db_name}.{entity}')))
+display(sql("SELECT * FROM {}.{}.{}".format(db_catalog, db_name, entity)))
 
 # COMMAND ----------
 
@@ -109,7 +114,7 @@ display(sql("SELECT * FROM {}".format(f'{db_name}.{entity}')))
 # MAGIC %md
 # MAGIC ```python
 # MAGIC _ = sql('CREATE SHARE regulatory_reports')
-# MAGIC _ = sql('ALTER SHARE regulatory_reports ADD TABLE {}'.format(f'{db_name}.{entity}'))
+# MAGIC _ = sql('ALTER SHARE regulatory_reports ADD TABLE {}'.format(f'{db_catalog}.{db_name}.{entity}'))
 # MAGIC _ = sql('CREATE RECIPIENT regulatory_body')
 # MAGIC ```
 
